@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>Колесо фортуны</title>
+<title>Общее Колесо Фортуны</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:14px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
 .card{max-width:420px;margin:0 auto;background:#fff;padding:16px;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.08);text-align:center}
+.badge{display:inline-block;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:bold;background:#dcfce7;color:#166534;margin-bottom:12px}
 .row{display:flex;gap:6px;margin-bottom:14px}
-input[type="text"]{flex:1;padding:12px;border:1px solid #9ca3af;border-radius:10px;font-size:16px;min-width:0}
-button,a.btn-link{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-action:manipulation;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+input{flex:1;padding:12px;border:1px solid #9ca3af;border-radius:10px;font-size:16px;min-width:0}
+button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-action:manipulation}
 .b-add{padding:12px 18px;background:#4f46e5;color:#fff;font-size:18px}
 .b-clr{padding:12px;background:#f3f4f6;color:#111;border:1px solid #d1d5db;font-size:13px}
 .w-box{position:relative;width:280px;height:280px;margin:8px auto;display:flex;align-items:center;justify-content:center}
@@ -15,101 +16,70 @@ button,a.btn-link{border:none;border-radius:10px;font-weight:bold;cursor:pointer
 #rotor{width:280px;height:280px;border-radius:50%;border:3px solid #9ca3af;background:#e5e7eb;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #rotor svg{width:100%;height:100%;display:block}
 .ph{color:#374151;font-size:15px;font-weight:bold;padding:20px}
-.b-spin{margin-top:14px;padding:14px;width:100%;font-size:18px;background:#16a34a;color:#fff}
+.b-spin{margin-top:14px;padding:15px;width:100%;font-size:18px;background:#16a34a;color:#fff}
 .b-spin:disabled{background:#9ca3af}
-.btn-grid{display:flex;gap:6px;margin-top:10px}
-.b-copy{flex:1;padding:12px 8px;font-size:14px;background:#0284c7;color:#fff}
-.b-open{flex:1;padding:12px 8px;font-size:14px;background:#0f766e;color:#fff}
-.link-wrap{margin-top:10px;text-align:left}
-.link-lbl{font-size:12px;color:#4b5563;margin-bottom:4px;display:block}
-#urlBox{width:100%;padding:10px;font-size:13px;border:1px solid #9ca3af;border-radius:8px;color:#111827;background:#f9fafb}
-#res{margin-top:12px;font-size:17px;font-weight:bold;min-height:24px;color:#111827}
+.b-copy{margin-top:10px;padding:12px;width:100%;font-size:14px;background:#0284c7;color:#fff}
+#res{margin-top:12px;font-size:18px;font-weight:bold;min-height:28px;color:#111827}
 #inf{margin-top:4px;font-size:13px;color:#6b7280}
 </style></head><body>
 <div class="card">
+  <div id="badge" class="badge">Онлайн • Общее колесо для всех</div>
   <div class="row">
-    <input id="inp" type="text" placeholder="Введите имя или вариант..." onkeydown="if(event.key==='Enter')add()">
-    <button class="b-add" type="button" onclick="add()">+</button>
-    <button class="b-clr" type="button" onclick="clr()">Очистить</button>
+    <input id="inp" type="text" placeholder="Введите имя..." onkeydown="if(event.key==='Enter')act('add')">
+    <button class="b-add" type="button" onclick="act('add')">+</button>
+    <button class="b-clr" type="button" onclick="act('clear')">Очистить</button>
   </div>
   <div class="w-box"><div class="ptr"></div><div id="rotor"><div class="ph">Добавьте варианты сверху</div></div></div>
-  <button id="sBtn" class="b-spin" type="button" onclick="spin()">Крутить</button>
-  <div class="btn-grid">
-    <button class="b-copy" type="button" onclick="copyW()">Скопировать ссылку</button>
-    <a id="openTab" class="btn-link b-open" href="#" target="_blank" rel="noopener">Открыть в новой вкладке</a>
-  </div>
-  <div class="link-wrap">
-    <span class="link-lbl">Готовая ссылка с оставшимися именами:</span>
-    <input id="urlBox" type="text" readonly onclick="this.setSelectionRange(0,this.value.length)" onfocus="this.setSelectionRange(0,this.value.length)">
-  </div>
+  <button id="sBtn" class="b-spin" type="button" onclick="act('spin')">Крутить для всех</button>
+  <button class="b-copy" type="button" onclick="copyLink()">Скопировать ссылку с именами</button>
   <div id="res"></div><div id="inf">Осталось: 0</div>
 </div>
 <script>
-var KEY="w_items_v10",COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],items=[],deg=0,busy=false;
+var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,myUid=Math.random().toString(36).slice(2,9);
+var room="wheel_live_"+(location.hostname+location.pathname).replace(/[^a-zA-Z0-9]/g,"_");
 
-function getParamD(){
-  var q=window.location.search;
-  var idx=q.indexOf("d=");
-  if(idx===-1){q=window.location.hash;idx=q.indexOf("d=");}
-  if(idx===-1) return "";
-  var sub=q.slice(idx+2);
-  var amp=sub.indexOf("&");
-  return amp===-1 ? sub : sub.slice(0,amp);
+function encodeItems(list){
+  try{
+    return btoa(unescape(encodeURIComponent(JSON.stringify(list)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  }catch(e){return "";}
 }
 
-function readUrlItems(){
+function decodeUrlItems(){
   try{
-    var raw=getParamD();
-    if(!raw) return null;
+    var q=location.search,idx=q.indexOf("d=");
+    if(idx===-1){q=location.hash;idx=q.indexOf("d=");}
+    if(idx===-1)return null;
+    var sub=q.slice(idx+2),amp=sub.indexOf("&");
+    var raw=amp===-1?sub:sub.slice(0,amp);
+    if(!raw)return null;
     var b64=raw.replace(/-/g,"+").replace(/_/g,"/");
-    while(b64.length%4!==0) b64+="=";
-    var json=decodeURIComponent(escape(window.atob(b64)));
-    var arr=JSON.parse(json);
-    if(Array.isArray(arr)) return arr;
+    while(b64.length%4!==0)b64+="=";
+    var arr=JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if(Array.isArray(arr))return arr;
   }catch(e){}
   return null;
 }
 
-function makeUrl(list){
-  var base=window.location.origin+window.location.pathname;
-  if(!list.length) return base;
-  var json=JSON.stringify(list);
-  var b64=window.btoa(unescape(encodeURIComponent(json))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-  return base+"?d="+b64;
+function makeFullUrl(){
+  var base=location.origin+location.pathname;
+  if(!st.items.length)return base;
+  return base+"?d="+encodeItems(st.items);
 }
 
-function init(){
-  var fromUrl=readUrlItems();
-  if(fromUrl!==null){
-    try{localStorage.setItem(KEY,JSON.stringify(fromUrl))}catch(e){}
-    return fromUrl;
-  }
+function updateAddressBar(){
   try{
-    var r=localStorage.getItem(KEY);
-    if(r){var a=JSON.parse(r);if(Array.isArray(a))return a;}
-  }catch(e){}
-  return [];
-}
-
-function sync(){
-  try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}
-  var u=makeUrl(items);
-  try{
-    if(window.history&&window.history.replaceState){
-      window.history.replaceState(null,"",u);
+    if(history.replaceState){
+      history.replaceState(null,"",makeFullUrl());
     }
   }catch(e){}
-  var box=document.getElementById("urlBox");
-  if(box) box.value=u;
-  var tab=document.getElementById("openTab");
-  if(tab) tab.href=u;
-  document.getElementById("inf").textContent="Осталось: "+items.length;
 }
 
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 
-function draw(){
-  var rt=document.getElementById("rotor");rt.style.transform="rotate("+deg+"deg)";sync();
+function render(items,deg){
+  var rt=document.getElementById("rotor");rt.style.webkitTransform="rotate("+deg+"deg)";rt.style.transform="rotate("+deg+"deg)";
+  document.getElementById("inf").textContent="Осталось: "+items.length;
+  updateAddressBar();
   if(!items.length){rt.style.border="3px solid #9ca3af";rt.style.background="#e5e7eb";rt.innerHTML='<div class="ph">Добавьте варианты сверху</div>';return}
   rt.style.border="3px solid #fff";rt.style.background="#fff";
   var n=items.length,p=['<svg viewBox="-140 -140 280 280" xmlns="http://w3.org">'];
@@ -119,78 +89,91 @@ function draw(){
   }else{
     var sd=360/n;
     for(var i=0;i<n;i++){
-      var a1=(i*sd-90)*Math.PI/180,a2=((i+1)*sd-90)*Math.PI/180;
-      var x1=(140*Math.cos(a1)).toFixed(2),y1=(140*Math.sin(a1)).toFixed(2);
-      var x2=(140*Math.cos(a2)).toFixed(2),y2=(140*Math.sin(a2)).toFixed(2);
-      var la=sd>180?1:0;
+      var a1=(i*sd-90)*Math.PI/180,a2=((i+1)*sd-90)*Math.PI/180,x1=(140*Math.cos(a1)).toFixed(2),y1=(140*Math.sin(a1)).toFixed(2),x2=(140*Math.cos(a2)).toFixed(2),y2=(140*Math.sin(a2)).toFixed(2),la=sd>180?1:0;
       var col=String(COLS.slice(i%COLS.length,(i%COLS.length)+1));
       var cur=String(items.slice(i,i+1));
-      p.push('<path d="M 0 0 L '+x1+' '+y1+' A 140 140 0 '+la+' 1 '+x2+' '+y2+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/>');
       var md=(i*sd+sd/2-90).toFixed(2),lb=cur.length>13?cur.slice(0,13)+"…":cur;
-      p.push('<text transform="rotate('+md+') translate(124,5)" text-anchor="end" fill="#111" font-size="13" font-weight="bold">'+esc(lb)+'</text>')
+      p.push('<path d="M 0 0 L '+x1+' '+y1+' A 140 140 0 '+la+' 1 '+x2+' '+y2+' Z" fill="'+col+'" stroke="#fff" stroke-width="2"/><text transform="rotate('+md+') translate(124,5)" text-anchor="end" fill="#111" font-size="13" font-weight="bold">'+esc(lb)+'</text>')
     }
   }
   p.push('<circle cx="0" cy="0" r="18" fill="#fff" stroke="#111" stroke-width="2"/></svg>');rt.innerHTML=p.join("")
 }
 
-function add(){if(busy)return;var i=document.getElementById("inp"),v=i.value.trim();if(!v)return;items.push(v);i.value="";deg=0;document.getElementById("res").textContent="";draw()}
-function clr(){if(busy)return;items=[];deg=0;document.getElementById("res").textContent="";draw()}
-
-function spin(){
-  if(busy||!items.length)return;
-  if(items.length===1){var l=String(items.slice(0,1));items=[];draw();document.getElementById("res").textContent="Выпало: "+l;return}
-  busy=true;var b=document.getElementById("sBtn");b.disabled=true;document.getElementById("res").textContent="Крутится...";
-  var dur=3000,st=deg,ex=1800+Math.random()*1440,t0=Date.now(),rt=document.getElementById("rotor");
-  var tm=setInterval(function(){
-    var t=Math.min((Date.now()-t0)/dur,1);deg=st+ex*(1-Math.pow(1-t,3));rt.style.transform="rotate("+deg+"deg)";
-    if(t>=1){
-      clearInterval(tm);deg%=360;
-      var sd=360/items.length,idx=Math.floor(((360-(deg%360))%360)/sd)%items.length;
-      var w=String(items.slice(idx,idx+1));
-      items.splice(idx,1);
-      sync();
-      busy=false;b.disabled=false;
-      document.getElementById("res").textContent="Выпало и удалено: "+w;
-      setTimeout(draw,600);
-    }
+function anim(bef,sDeg,tDeg,nxt){
+  if(tm)clearInterval(tm);var rt=document.getElementById("rotor"),btn=document.getElementById("sBtn");btn.disabled=true;document.getElementById("res").textContent="Крутится...";render(bef,sDeg);var t0=Date.now();
+  tm=setInterval(function(){
+    var t=Math.min((Date.now()-t0)/3000,1),cur=sDeg+(tDeg-sDeg)*(1-Math.pow(1-t,3));
+    rt.style.webkitTransform="rotate("+cur+"deg)";rt.style.transform="rotate("+cur+"deg)";
+    if(t>=1){clearInterval(tm);tm=null;st=nxt;btn.disabled=false;document.getElementById("res").textContent=st.res;setTimeout(function(){render(st.items,st.deg)},500)}
   },16)
 }
 
-function fallbackCopy(text){
-  var ta=document.createElement("textarea");
-  ta.value=text;
-  ta.style.position="fixed";
-  ta.style.left="-9999px";
-  document.body.appendChild(ta);
-  ta.focus();
-  ta.select();
-  ta.setSelectionRange(0,text.length);
-  var ok=false;
-  try{ok=document.execCommand("copy");}catch(e){}
-  document.body.removeChild(ta);
-  return ok;
+function pushEvent(payload){
+  payload.uid=myUid;payload.ts=Date.now();
+  fetch("https://ntfy.sh"+room,{method:"POST",body:JSON.stringify(payload)}).catch(function(){});
 }
 
-function copyW(){
-  if(busy)return;
-  var u=makeUrl(items);
-  var box=document.getElementById("urlBox");
-  box.value=u;
-  box.focus();
-  box.setSelectionRange(0,u.length);
-
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(u).then(function(){
-      document.getElementById("res").textContent="Ссылка скопирована!";
-    }).catch(function(){
-      var ok=fallbackCopy(u);
-      document.getElementById("res").textContent=ok ? "Ссылка скопирована!" : "Выделите и скопируйте ссылку из поля ниже";
-    });
-  }else{
-    var ok=fallbackCopy(u);
-    document.getElementById("res").textContent=ok ? "Ссылка скопирована!" : "Выделите и скопируйте ссылку из поля ниже";
+function act(cmd){
+  if(tm)return;
+  var inp=document.getElementById("inp"),val=inp.value.trim();
+  if(cmd==="add"){
+    if(!val)return;inp.value="";
+    st.items.push(val);st.deg=0;st.res="";st.ts=Date.now();
+    render(st.items,0);document.getElementById("res").textContent="";
+    pushEvent({t:"sync",st:st});
+  }else if(cmd==="clear"){
+    st.items=[];st.deg=0;st.res="";st.ts=Date.now();
+    render([],0);document.getElementById("res").textContent="";
+    pushEvent({t:"sync",st:st});
+  }else if(cmd==="spin"&&st.items.length){
+    if(st.items.length===1){
+      var l=String(st.items.slice(0,1));
+      st.items=[];st.res="Выпало: "+l;st.ts=Date.now();
+      render([],st.deg);document.getElementById("res").textContent=st.res;
+      pushEvent({t:"sync",st:st});return;
+    }
+    var bef=st.items.slice(),sD=st.deg,tD=sD+1800+Math.random()*1440,fD=tD%360,sd=360/bef.length,idx=Math.floor(((360-(fD%360))%360)/sd)%bef.length;
+    var w=String(bef.slice(idx,idx+1)),nxtItems=bef.slice();
+    nxtItems.splice(idx,1);
+    var nxt={items:nxtItems,deg:fD,res:"Выпало и удалено: "+w,ts:Date.now()};
+    anim(bef,sD,tD,nxt);
+    pushEvent({t:"spin",bef:bef,sD:sD,tD:tD,nxt:nxt});
   }
 }
 
-items=init();draw();
+function listenRoom(){
+  var es=new EventSource("https://ntfy.sh"+room+"/sse?since=all");
+  es.onopen=function(){document.getElementById("badge").textContent="Онлайн • Общее колесо для всех"};
+  es.onmessage=function(ev){
+    try{
+      var outer=JSON.parse(ev.data);if(!outer.message)return;
+      var m=JSON.parse(outer.message);
+      if(m.t==="ask"&&m.uid!==myUid&&st.items.length){pushEvent({t:"sync",st:st});return}
+      if(m.uid===myUid)return;
+      if(m.t==="sync"&&m.st&&m.st.ts>st.ts){st=m.st;document.getElementById("res").textContent=st.res;render(st.items,st.deg)}
+      else if(m.t==="spin"&&m.nxt&&m.nxt.ts>st.ts){if(Date.now()-m.ts<4000)anim(m.bef,m.sD,m.tD,m.nxt);else{st=m.nxt;document.getElementById("res").textContent=st.res;render(st.items,st.deg)}}
+    }catch(e){}
+  };
+  if(!st.items.length){
+    setTimeout(function(){pushEvent({t:"ask"})},500);
+  }
+}
+
+function copyLink(){
+  var u=makeFullUrl();
+  if(navigator.clipboard)navigator.clipboard.writeText(u).catch(function(){});
+  var ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(ta);
+  document.getElementById("res").textContent="Ссылка с "+st.items.length+" им. скопирована!";
+}
+
+var urlItems=decodeUrlItems();
+if(urlItems!==null){
+  st.items=urlItems;
+  st.ts=Date.now();
+}
+render(st.items,0);
+listenRoom();
+if(urlItems!==null&&urlItems.length){
+  pushEvent({t:"sync",st:st});
+}
 </script></body></html>
