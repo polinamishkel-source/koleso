@@ -25,6 +25,9 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
 #inf{margin-top:4px;font-size:13px;color:#6b7280}
 .be{margin-top:10px;padding:14px;width:100%;font-size:17px;background:#4f46e5;color:#fff}
 .bk{margin-top:8px;padding:10px;width:100%;font-size:13px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db}
+.lbar{display:flex;gap:8px;margin-top:12px}
+.lbtn{flex:1;padding:9px;font-size:13px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db}
+.lbtn.act{background:#e0e7ff;color:#3730a3;border-color:#818cf8}
 .hint{margin:10px 0 4px;padding:12px;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;text-align:left;font-size:13px;color:#78350f;line-height:1.45}
 .hint b{color:#92400e}
 .hint p{margin:0 0 6px}
@@ -33,9 +36,9 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
 </style></head><body>
 <canvas id="cf"></canvas>
 <div id="auth" class="card">
-  <h2 style="margin:4px 0 12px;font-size:20px">Тайный Санта</h2>
+  <h2 id="aTitle" style="margin:4px 0 12px;font-size:20px">Тайный Санта</h2>
   <input id="lInp" type="text" autocomplete="off" placeholder="Введите ваше имя" onkeydown="if(event.key==='Enter')login()">
-  <div class="hint">
+  <div id="hintBox" class="hint">
     <p><b>Приветствуем вас в нашей игре «Тайный Санта»!</b></p>
     <p>Пожалуйста, <b>вносите своё имя без ошибок</b> — точно так же, как оно записано в общем списке.</p>
     <p><b>Отдельное правило для Василиев Зоргов:</b><br>
@@ -43,31 +46,151 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
     • <b>Василий Зорг-папа Вася</b></p>
     <p><b>Общий список:</b> Илья, Вася, папа Вася, Оля, Фаина, Полина, Лиля</p>
   </div>
-  <button class="be" type="button" onclick="login()">Войти</button>
-  <button class="bk" type="button" onclick="skip()">Войти как организатор (по паролю)</button>
+  <button id="loginBtn" class="be" type="button" onclick="login()">Войти</button>
+  <button id="orgBtn" class="bk" type="button" onclick="skip()">Войти как организатор (по паролю)</button>
+  <div class="lbar">
+    <button type="button" class="lbtn l-ru act" onclick="setLang('ru')">Русский</button>
+    <button type="button" class="lbtn l-de" onclick="setLang('de')">Deutsch</button>
+  </div>
 </div>
 <div id="app" class="card" style="display:none">
   <div class="top"><div id="bdg" class="bdg">Подключение...</div><button id="uTag" class="utag" type="button" onclick="logout()">Вы: Гость ✎</button></div>
-  <div id="orgRow" class="row" style="display:none"><input id="inp" type="text" autocomplete="off" placeholder="Добавить имя..." onkeydown="if(event.key==='Enter')act('add')"><button class="b1" type="button" onclick="act('add')">+</button><button class="b2" type="button" onclick="act('clear')">Очистить</button></div>
+  <div id="orgRow" class="row" style="display:none"><input id="inp" type="text" autocomplete="off" placeholder="Добавить имя..." onkeydown="if(event.key==='Enter')act('add')"><button class="b1" type="button" onclick="act('add')">+</button><button id="clrBtn" class="b2" type="button" onclick="act('clear')">Очистить</button></div>
   <div class="wb"><div class="pt"></div><div id="rt"><div class="ph">Добавьте варианты сверху</div></div></div>
   <button id="sBtn" class="bs" type="button" onclick="act('spin')">Крутить</button>
   <button id="cBtn" class="bc" type="button" onclick="copyLink()">Скопировать ссылку с именами</button>
   <div id="res"></div><div id="inf">Доступно вам: 0</div>
+  <div class="lbar">
+    <button type="button" class="lbtn l-ru act" onclick="setLang('ru')">Русский</button>
+    <button type="button" class="lbtn l-de" onclick="setLang('de')">Deutsch</button>
+  </div>
 </div>
 <script>
-var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,es=null,pollTm=null,cfTm=null,lastId="",uid=Math.random().toString(36).slice(2,9),room="wheel_live_"+((location.hostname||"local")+(location.pathname||"")).replace(/[^a-zA-Z0-9]/g,"_"),me="",isOrg=false,ORG_PASS="228reg";
+var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,es=null,pollTm=null,cfTm=null,lastId="",uid=Math.random().toString(36).slice(2,9),room="wheel_live_"+((location.hostname||"local")+(location.pathname||"")).replace(/[^a-zA-Z0-9]/g,"_"),me="",isOrg=false,ORG_PASS="228reg",lang="ru",netState="wait";
+var NMAP=[
+  ["илья","Илья","Ilja"],
+  ["вася","Вася","Wasja"],
+  ["папа вася","папа Вася","Papa Wasja"],
+  ["оля","Оля","Olja"],
+  ["фаина","Фаина","Faina"],
+  ["полина","Полина","Polina"],
+  ["лиля","Лиля","Lilja"],
+  ["василий зорг-вася","Василий Зорг-Вася","Wassili Sorg-Wasja"],
+  ["василий зорг-папа вася","Василий Зорг-папа Вася","Wassili Sorg-Papa Wasja"]
+];
+var TR={
+  ru:{
+    docTitle:"Тайный Санта — Колесо Фортуны",
+    title:"Тайный Санта",
+    lPh:"Введите ваше имя",
+    hint:'<p><b>Приветствуем вас в нашей игре «Тайный Санта»!</b></p><p>Пожалуйста, <b>вносите своё имя без ошибок</b> — точно так же, как оно записано в общем списке.</p><p><b>Отдельное правило для Василиев Зоргов:</b><br>• <b>Василий Зорг-Вася</b><br>• <b>Василий Зорг-папа Вася</b></p><p><b>Общий список:</b> Илья, Вася, папа Вася, Оля, Фаина, Полина, Лиля</p>',
+    login:"Войти",
+    org:"Войти как организатор (по паролю)",
+    orgPrompt:"Введите пароль организатора:",
+    wrongPass:"Неверный пароль!",
+    orgTag:"Организатор",
+    youTag:"Вы: ",
+    addPh:"Добавить имя...",
+    clear:"Очистить",
+    spin:"Крутить",
+    spinning:"Крутится...",
+    copy:"Скопировать ссылку с именами",
+    copied:"Ссылка скопирована!",
+    copyPrompt:"Скопируйте ссылку:",
+    onlyYou:"В списке остались только вы",
+    addTop:"Добавьте варианты сверху",
+    waitOrg:"Ожидаем список от организатора",
+    won:"Выпало и удалено: ",
+    avail:function(v,t,h){return "Доступно вам: "+v+" из "+t+(h?" (ваше имя скрыто)":"")},
+    netWait:"Подключение...",
+    netOk:"Онлайн • Общее",
+    netOff:"Локально • Без сети"
+  },
+  de:{
+    docTitle:"Wichteln — Glücksrad",
+    title:"Wichteln",
+    lPh:"Geben Sie Ihren Namen ein",
+    hint:'<p><b>Willkommen bei unserem Spiel „Wichteln“!</b></p><p>Bitte <b>geben Sie Ihren Namen fehlerfrei ein</b> — genau so, wie er in der Gesamtliste steht.</p><p><b>Sonderregel für Wassili Sorg:</b><br>• <b>Wassili Sorg-Wasja</b><br>• <b>Wassili Sorg-Papa Wasja</b></p><p><b>Gesamtliste:</b> Ilja, Wasja, Papa Wasja, Olja, Faina, Polina, Lilja</p>',
+    login:"Anmelden",
+    org:"Als Organisator anmelden (mit Passwort)",
+    orgPrompt:"Organisator-Passwort eingeben:",
+    wrongPass:"Falsches Passwort!",
+    orgTag:"Organisator",
+    youTag:"Sie: ",
+    addPh:"Namen hinzufügen...",
+    clear:"Leeren",
+    spin:"Drehen",
+    spinning:"Dreht sich...",
+    copy:"Link mit Namen kopieren",
+    copied:"Link kopiert!",
+    copyPrompt:"Link kopieren:",
+    onlyYou:"Nur Sie sind noch in der Liste",
+    addTop:"Oben Namen hinzufügen",
+    waitOrg:"Warten auf die Liste vom Organisator",
+    won:"Gezogen und entfernt: ",
+    avail:function(v,t,h){return "Für Sie verfügbar: "+v+" von "+t+(h?" (Ihr Name ist ausgeblendet)":"")},
+    netWait:"Verbinden...",
+    netOk:"Online • Gemeinsam",
+    netOff:"Lokal • Offline"
+  }
+};
 function norm(s){return String(s||"").trim().toLowerCase()}
-function visList(all){if(!me)return all.slice();var m=norm(me),r=[];for(var i=0;i<all.length;i++)if(norm(all[i])!==m)r.push(all[i]);return r}
+function canonName(s){
+  var n=norm(s);
+  for(var i=0;i<NMAP.length;i++){
+    if(n===NMAP[i]||n===norm(NMAP[i]))return NMAP[i];
+  }
+  return n;
+}
+function dispName(s){
+  var n=norm(s);
+  for(var i=0;i<NMAP.length;i++){
+    if(n===NMAP[i]||n===norm(NMAP[i]))return lang==="de"?NMAP[i]:NMAP[i];
+  }
+  return String(s||"");
+}
+function visList(all){
+  if(!me)return all.slice();
+  var m=canonName(me),r=[];
+  for(var i=0;i<all.length;i++)if(canonName(all[i])!==m)r.push(all[i]);
+  return r;
+}
 function enc(l){try{return btoa(unescape(encodeURIComponent(JSON.stringify(l)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
 function dec(){try{var q=location.search,i=q.indexOf("d=");if(i===-1){q=location.hash;i=q.indexOf("d=")}if(i===-1)return null;var s=q.slice(i+2),a=s.indexOf("&"),r=a===-1?s:s.slice(0,a);if(!r)return null;var b=r.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4!==0)b+="=";var ar=JSON.parse(decodeURIComponent(escape(atob(b))));if(Array.isArray(ar))return ar}catch(e){}return null}
 function fullUrl(){var b=(location.origin&&location.origin!=="null"?location.origin:"")+location.pathname;return st.items.length?b+"?d="+enc(st.items):b}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function setBdg(txt,ok){
-  var b=document.getElementById("bdg");if(!b)return;
-  b.textContent=txt;
+function applyLang(){
+  var t=TR[lang];
+  document.documentElement.lang=lang;
+  document.title=t.docTitle;
+  document.getElementById("aTitle").textContent=t.title;
+  document.getElementById("lInp").placeholder=t.lPh;
+  document.getElementById("hintBox").innerHTML=t.hint;
+  document.getElementById("loginBtn").textContent=t.login;
+  document.getElementById("orgBtn").textContent=t.org;
+  document.getElementById("inp").placeholder=t.addPh;
+  document.getElementById("clrBtn").textContent=t.clear;
+  document.getElementById("sBtn").textContent=t.spin;
+  document.getElementById("cBtn").textContent=t.copy;
+  document.getElementById("uTag").textContent=(isOrg?t.orgTag:t.youTag+dispName(me))+" ✎";
+  var rbs=document.querySelectorAll(".l-ru"),dbs=document.querySelectorAll(".l-de");
+  for(var i=0;i<rbs.length;i++)rbs[i].classList.toggle("act",lang==="ru");
+  for(var j=0;j<dbs.length;j++)dbs[j].classList.toggle("act",lang==="de");
+  if(st.lastWin)st.res=t.won+dispName(st.lastWin);
+  document.getElementById("res").textContent=tm?t.spinning:(st.res||"");
+  refreshBdg();
+  if(!tm)render();
+}
+function setLang(l){if(lang===l)return;lang=l;applyLang()}
+function refreshBdg(){
+  var b=document.getElementById("bdg"),t=TR[lang];if(!b)return;
+  var ok=(netState==="ok");
+  b.textContent=ok?t.netOk:(netState==="off"?t.netOff:t.netWait);
   b.style.background=ok?"#dcfce7":"#fef3c7";
   b.style.color=ok?"#166534":"#92400e";
 }
+function setNet(s){netState=s;refreshBdg()}
+
 function boom(){
   var cv=document.getElementById("cf");if(!cv)return;
   if(cfTm)cancelAnimationFrame(cfTm);
@@ -88,26 +211,27 @@ function boom(){
   frame();
 }
 function draw(v,d){
-  var rt=document.getElementById("rt");rt.style.webkitTransform="rotate("+d+"deg)";rt.style.transform="rotate("+d+"deg)";
-  var hid=st.items.length-v.length;document.getElementById("inf").textContent="Доступно вам: "+v.length+" из "+st.items.length+(hid>0?" (ваше имя скрыто)":"");
+  var t=TR[lang],rt=document.getElementById("rt");rt.style.webkitTransform="rotate("+d+"deg)";rt.style.transform="rotate("+d+"deg)";
+  var hid=st.items.length-v.length;document.getElementById("inf").textContent=t.avail(v.length,st.items.length,hid>0);
   try{if(history.replaceState&&location.protocol!=="file:")history.replaceState(null,"",fullUrl())}catch(e){}
-  if(!v.length){rt.style.border="3px solid #9ca3af";rt.style.background="#e5e7eb";rt.innerHTML='<div class="ph">'+(st.items.length?'В списке остались только вы':(isOrg?'Добавьте варианты сверху':'Ожидаем список от организатора'))+'</div>';return}
+  if(!v.length){rt.style.border="3px solid #9ca3af";rt.style.background="#e5e7eb";rt.innerHTML='<div class="ph">'+(st.items.length?t.onlyYou:(isOrg?t.addTop:t.waitOrg))+'</div>';return}
   rt.style.border="3px solid #fff";rt.style.background="#fff";
   var n=v.length,p=['<svg viewBox="-140 -140 280 280" xmlns="http://w3.org">'];
-  if(n===1){p.push('<circle cx="0" cy="0" r="140" fill="#f87171"/><text x="0" y="-50" text-anchor="middle" fill="#111" font-size="16" font-weight="bold">'+esc(String(v).slice(0,18))+'</text>')}
-  else{var sd=360/n;for(var i=0;i<n;i++){var a1=(i*sd-90)*Math.PI/180,a2=((i+1)*sd-90)*Math.PI/180,x1=(140*Math.cos(a1)).toFixed(2),y1=(140*Math.sin(a1)).toFixed(2),x2=(140*Math.cos(a2)).toFixed(2),y2=(140*Math.sin(a2)).toFixed(2),la=sd>180?1:0,md=(i*sd+sd/2-90).toFixed(2),cur=String(v[i]),lb=cur.length>13?cur.slice(0,13)+"…":cur;p.push('<path d="M 0 0 L '+x1+' '+y1+' A 140 140 0 '+la+' 1 '+x2+' '+y2+' Z" fill="'+COLS[i%COLS.length]+'" stroke="#fff" stroke-width="2"/><text transform="rotate('+md+') translate(124,5)" text-anchor="end" fill="#111" font-size="13" font-weight="bold">'+esc(lb)+'</text>')}}
+  if(n===1){p.push('<circle cx="0" cy="0" r="140" fill="#f87171"/><text x="0" y="-50" text-anchor="middle" fill="#111" font-size="16" font-weight="bold">'+esc(dispName(v).slice(0,18))+'</text>')}
+  else{var sd=360/n;for(var i=0;i<n;i++){var a1=(i*sd-90)*Math.PI/180,a2=((i+1)*sd-90)*Math.PI/180,x1=(140*Math.cos(a1)).toFixed(2),y1=(140*Math.sin(a1)).toFixed(2),x2=(140*Math.cos(a2)).toFixed(2),y2=(140*Math.sin(a2)).toFixed(2),la=sd>180?1:0,md=(i*sd+sd/2-90).toFixed(2),cur=dispName(v[i]),lb=cur.length>13?cur.slice(0,13)+"…":cur;p.push('<path d="M 0 0 L '+x1+' '+y1+' A 140 140 0 '+la+' 1 '+x2+' '+y2+' Z" fill="'+COLS[i%COLS.length]+'" stroke="#fff" stroke-width="2"/><text transform="rotate('+md+') translate(124,5)" text-anchor="end" fill="#111" font-size="13" font-weight="bold">'+esc(lb)+'</text>')}}
   p.push('<circle cx="0" cy="0" r="18" fill="#fff" stroke="#111" stroke-width="2"/></svg>');rt.innerHTML=p.join("")
 }
 function render(){draw(visList(st.items),st.deg)}
 function login(){var v=document.getElementById("lInp").value.trim();if(!v)return;me=v;isOrg=false;openApp()}
-function skip(){var p=prompt("Введите пароль организатора:");if(p===null)return;if(p.trim()!==ORG_PASS){alert("Неверный пароль!");return}me="";isOrg=true;openApp()}
+function skip(){var t=TR[lang],p=prompt(t.orgPrompt);if(p===null)return;if(p.trim()!==ORG_PASS){alert(t.wrongPass);return}me="";isOrg=true;openApp()}
 function logout(){if(tm)return;me="";isOrg=false;document.getElementById("lInp").value="";document.getElementById("app").style.display="none";document.getElementById("auth").style.display="block"}
 function openApp(){
+  var t=TR[lang];
   document.getElementById("auth").style.display="none";
   document.getElementById("app").style.display="block";
-  document.getElementById("uTag").textContent=(isOrg?"Организатор":"Вы: "+me)+" ✎";
+  document.getElementById("uTag").textContent=(isOrg?t.orgTag:t.youTag+dispName(me))+" ✎";
   document.getElementById("orgRow").style.display=isOrg?"flex":"none";
-  if(es&&es.readyState===1)setBdg("Онлайн • Общее",true);
+  if(es&&es.readyState===1)setNet("ok");
   render();
 }
 function handleMsg(raw){
@@ -117,34 +241,34 @@ function handleMsg(raw){
     if(o.id)lastId=o.id;
     var m=JSON.parse(o.message);if(!m||m.uid===uid)return;
     if(m.t==="ask"&&st.items.length){push({t:"sync",st:st})}
-    else if(m.t==="sync"&&m.st&&(m.st.ts||0)>=st.ts){st=m.st;document.getElementById("res").textContent=st.res||"";if(!tm)render()}
+    else if(m.t==="sync"&&m.st&&(m.st.ts||0)>=st.ts){st=m.st;if(st.lastWin)st.res=TR[lang].won+dispName(st.lastWin);document.getElementById("res").textContent=st.res||"";if(!tm)render()}
     else if(m.t==="spin"){st.items=m.items||[];anim(m.vb||[],m.sD||0,m.tD||0,m.win||"",false)}
   }catch(e){}
 }
 function push(pl){
   pl.uid=uid;pl.ts=Date.now();
   fetch("https://ntfy.sh"+room,{method:"POST",body:JSON.stringify(pl)})
-    .then(function(r){if(r.ok)setBdg("Онлайн • Общее",true)})
-    .catch(function(){setBdg("Локально • Без сети",false)});
+    .then(function(r){if(r.ok)setNet("ok")})
+    .catch(function(){setNet("off")});
 }
 function anim(vb,sD,tD,win,isMine){
-  if(tm)clearInterval(tm);var rt=document.getElementById("rt"),b=document.getElementById("sBtn");b.disabled=true;document.getElementById("res").textContent="Крутится...";draw(vb,sD);var t0=Date.now();
-  tm=setInterval(function(){var t=Math.min((Date.now()-t0)/3000,1),c=sD+(tD-sD)*(1-Math.pow(1-t,3));rt.style.webkitTransform="rotate("+c+"deg)";rt.style.transform="rotate("+c+"deg)";if(t>=1){clearInterval(tm);tm=null;b.disabled=false;st.deg=tD%360;st.res="Выпало и удалено: "+win;st.ts=Date.now();document.getElementById("res").textContent=st.res;boom();if(isMine)push({t:"sync",st:st});setTimeout(function(){if(!tm)render()},1200)}},16)
+  if(tm)clearInterval(tm);var rt=document.getElementById("rt"),b=document.getElementById("sBtn");b.disabled=true;document.getElementById("res").textContent=TR[lang].spinning;draw(vb,sD);var t0=Date.now();
+  tm=setInterval(function(){var t=Math.min((Date.now()-t0)/3000,1),c=sD+(tD-sD)*(1-Math.pow(1-t,3));rt.style.webkitTransform="rotate("+c+"deg)";rt.style.transform="rotate("+c+"deg)";if(t>=1){clearInterval(tm);tm=null;b.disabled=false;st.deg=tD%360;st.lastWin=win;st.res=TR[lang].won+dispName(win);st.ts=Date.now();document.getElementById("res").textContent=st.res;boom();if(isMine)push({t:"sync",st:st});setTimeout(function(){if(!tm)render()},1200)}},16)
 }
 function act(c){
   if(tm)return;
   if(c==="add"){
     if(!isOrg)return;
     var i=document.getElementById("inp"),v=i.value.trim();
-    if(!v)return;i.value="";st.items.push(v);st.deg=0;st.res="";st.ts=Date.now();render();document.getElementById("res").textContent="";push({t:"sync",st:st});
+    if(!v)return;i.value="";st.items.push(v);st.deg=0;st.res="";st.lastWin="";st.ts=Date.now();render();document.getElementById("res").textContent="";push({t:"sync",st:st});
   }else if(c==="clear"){
     if(!isOrg)return;
-    st.items=[];st.deg=0;st.res="";st.ts=Date.now();render();document.getElementById("res").textContent="";push({t:"sync",st:st});
+    st.items=[];st.deg=0;st.res="";st.lastWin="";st.ts=Date.now();render();document.getElementById("res").textContent="";push({t:"sync",st:st});
   }else if(c==="spin"){
     var vis=visList(st.items);if(!vis.length)return;
     if(vis.length===1){
       var l=String(vis),ri=st.items.indexOf(l);if(ri!==-1)st.items.splice(ri,1);
-      st.deg=0;st.res="Выпало и удалено: "+l;st.ts=Date.now();document.getElementById("res").textContent=st.res;boom();render();push({t:"sync",st:st});return;
+      st.deg=0;st.lastWin=l;st.res=TR[lang].won+dispName(l);st.ts=Date.now();document.getElementById("res").textContent=st.res;boom();render();push({t:"sync",st:st});return;
     }
     var wi=Math.floor(Math.random()*vis.length),win=vis[wi],sd=360/vis.length;
     var targetAngle=360-(wi*sd+sd/2),curMod=((st.deg%360)+360)%360;
@@ -161,7 +285,7 @@ function startPoll(){
     fetch("https://ntfy.sh"+room+"/json?poll=1&"+q)
       .then(function(r){
         if(!r.ok)throw new Error("bad");
-        setBdg("Онлайн • Общее",true);
+        setNet("ok");
         return r.text();
       })
       .then(function(txt){
@@ -169,7 +293,7 @@ function startPoll(){
         var lines=txt.trim().split("\n");
         for(var i=0;i<lines.length;i++)handleMsg(lines[i]);
       })
-      .catch(function(){setBdg("Локально • Без сети",false)});
+      .catch(function(){setNet("off")});
   }
   step();
   pollTm=setInterval(step,2500);
@@ -178,13 +302,13 @@ function listen(){
   if(typeof EventSource!=="undefined"){
     try{
       es=new EventSource("https://ntfy.sh"+room+"/sse?since=10m");
-      es.onopen=function(){setBdg("Онлайн • Общее",true)};
+      es.onopen=function(){setNet("ok")};
       es.onerror=function(){
         if(es){try{es.close()}catch(e){}es=null}
         startPoll();
       };
       es.onmessage=function(ev){
-        setBdg("Онлайн • Общее",true);
+        setNet("ok");
         handleMsg(ev.data);
       };
     }catch(e){startPoll()}
@@ -195,13 +319,13 @@ function listen(){
   if(!st.items.length)setTimeout(function(){push({t:"ask"})},600);
 }
 function copyLink(){
-  var u=fullUrl();
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){alert("Ссылка скопирована!")}).catch(function(){fallbackCopy(u)})}
+  var u=fullUrl(),t=TR[lang];
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(function(){alert(t.copied)}).catch(function(){fallbackCopy(u)})}
   else{fallbackCopy(u)}
 }
 function fallbackCopy(u){
-  var ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();
-  try{document.execCommand("copy");alert("Ссылка скопирована!")}catch(e){prompt("Скопируйте ссылку:",u)}
+  var t=TR[lang],ta=document.createElement("textarea");ta.value=u;document.body.appendChild(ta);ta.select();
+  try{document.execCommand("copy");alert(t.copied)}catch(e){prompt(t.copyPrompt,u)}
   document.body.removeChild(ta);
 }
 try{localStorage.removeItem("w_me");localStorage.removeItem("w_org")}catch(e){}
