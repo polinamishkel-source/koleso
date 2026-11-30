@@ -32,21 +32,21 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
 </style></head><body>
 <div id="auth" class="card">
   <h2 style="margin:4px 0 8px;font-size:20px">Тайный Санта</h2>
-  <p style="margin:0 0 12px;font-size:14px;color:#4b5563">Введите ваше имя — оно скроется с вашего колеса, чтобы не выпасть самому себе.</p>
-  <input id="lInp" type="text" placeholder="Ваше имя (например, Никита)..." onkeydown="if(event.key==='Enter')login()">
+  <p style="margin:0 0 12px;font-size:14px;color:#4b5563">Введите ваше имя</p>
+  <input id="lInp" type="text" autocomplete="off" placeholder="Введите ваше имя" onkeydown="if(event.key==='Enter')login()">
   <div class="hint">
     <p><b>Приветствуем вас в нашей игре «Тайный Санта»!</b></p>
     <p>Пожалуйста, <b>вносите своё имя без ошибок</b> — точно так же, как оно записано в общем списке.</p>
     <p><b>Отдельное правило для Василиев Зоргов:</b><br>
     • <b>Василий Зорг-Вася</b><br>
-    • <b>Василий Зорг-папа Васи</b></p>
+    • <b>Василий Зорг-папа Вася</b></p>
   </div>
   <button class="be" type="button" onclick="login()">Войти</button>
   <button class="bk" type="button" onclick="skip()">Войти как организатор (по паролю)</button>
 </div>
 <div id="app" class="card" style="display:none">
   <div class="top"><div id="bdg" class="bdg">Подключение...</div><button id="uTag" class="utag" type="button" onclick="logout()">Вы: Гость ✎</button></div>
-  <div class="row"><input id="inp" type="text" placeholder="Добавить имя..." onkeydown="if(event.key==='Enter')act('add')"><button class="b1" type="button" onclick="act('add')">+</button><button class="b2" type="button" onclick="act('clear')">Очистить</button></div>
+  <div class="row"><input id="inp" type="text" autocomplete="off" placeholder="Добавить имя..." onkeydown="if(event.key==='Enter')act('add')"><button class="b1" type="button" onclick="act('add')">+</button><button class="b2" type="button" onclick="act('clear')">Очистить</button></div>
   <div class="wb"><div class="pt"></div><div id="rt"><div class="ph">Добавьте варианты сверху</div></div></div>
   <button id="sBtn" class="bs" type="button" onclick="act('spin')">Крутить</button>
   <button class="bc" type="button" onclick="copyLink()">Скопировать ссылку с именами</button>
@@ -78,9 +78,9 @@ function draw(v,d){
   p.push('<circle cx="0" cy="0" r="18" fill="#fff" stroke="#111" stroke-width="2"/></svg>');rt.innerHTML=p.join("")
 }
 function render(){draw(visList(st.items),st.deg)}
-function login(){var v=document.getElementById("lInp").value.trim();if(!v)return;me=v;try{localStorage.setItem("w_me",me);localStorage.removeItem("w_org")}catch(e){}openApp()}
-function skip(){var p=prompt("Введите пароль организатора:");if(p===null)return;if(p.trim()!==ORG_PASS){alert("Неверный пароль!");return}me="";try{localStorage.removeItem("w_me");localStorage.setItem("w_org","1")}catch(e){}openApp()}
-function logout(){if(tm)return;document.getElementById("app").style.display="none";document.getElementById("auth").style.display="block";document.getElementById("lInp").value=me}
+function login(){var v=document.getElementById("lInp").value.trim();if(!v)return;me=v;openApp()}
+function skip(){var p=prompt("Введите пароль организатора:");if(p===null)return;if(p.trim()!==ORG_PASS){alert("Неверный пароль!");return}me="";openApp()}
+function logout(){if(tm)return;me="";document.getElementById("lInp").value="";document.getElementById("app").style.display="none";document.getElementById("auth").style.display="block"}
 function openApp(){
   document.getElementById("auth").style.display="none";
   document.getElementById("app").style.display="block";
@@ -179,10 +179,8 @@ function fallbackCopy(u){
   try{document.execCommand("copy");alert("Ссылка скопирована!")}catch(e){prompt("Скопируйте ссылку:",u)}
   document.body.removeChild(ta);
 }
+try{localStorage.removeItem("w_me");localStorage.removeItem("w_org")}catch(e){}
+document.getElementById("lInp").value="";
 var uIt=dec();if(uIt!==null){st.items=uIt;st.ts=Date.now()}
-try{
-  var sN=localStorage.getItem("w_me"),sO=localStorage.getItem("w_org");
-  if(sN){me=sN;openApp()}else if(sO==="1"){me="";openApp()}
-}catch(e){}
 listen();if(uIt!==null&&uIt.length)push({t:"sync",st:st});
 </script></body></html>
