@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>Колесо Фортуны</title>
+<title>Тайный Санта — Колесо Фортуны</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;padding:14px;background:#f3f4f6;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
@@ -25,13 +25,24 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
 #inf{margin-top:4px;font-size:13px;color:#6b7280}
 .be{margin-top:10px;padding:14px;width:100%;font-size:17px;background:#4f46e5;color:#fff}
 .bk{margin-top:8px;padding:10px;width:100%;font-size:13px;background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db}
+.hint{margin:10px 0 4px;padding:12px;background:#fef3c7;border:1px solid #fcd34d;border-radius:10px;text-align:left;font-size:13px;color:#78350f;line-height:1.45}
+.hint b{color:#92400e}
+.hint p{margin:0 0 6px}
+.hint p:last-child{margin-bottom:0}
 </style></head><body>
 <div id="auth" class="card">
-  <h2 style="margin:4px 0 8px;font-size:20px">Вход в колесо</h2>
-  <p style="margin:0 0 14px;font-size:14px;color:#4b5563">Введите ваше имя — оно скроется с вашего колеса, чтобы не выпасть самому себе.</p>
+  <h2 style="margin:4px 0 8px;font-size:20px">Тайный Санта</h2>
+  <p style="margin:0 0 12px;font-size:14px;color:#4b5563">Введите ваше имя — оно скроется с вашего колеса, чтобы не выпасть самому себе.</p>
   <input id="lInp" type="text" placeholder="Ваше имя (например, Никита)..." onkeydown="if(event.key==='Enter')login()">
+  <div class="hint">
+    <p><b>Приветствуем вас в нашей игре «Тайный Санта»!</b></p>
+    <p>Пожалуйста, <b>вносите своё имя без ошибок</b> — точно так же, как оно записано в общем списке.</p>
+    <p><b>Отдельное правило для Василиев Зоргов:</b><br>
+    • <b>папа Васи</b><br>
+    • <b>Вася</b></p>
+  </div>
   <button class="be" type="button" onclick="login()">Войти</button>
-  <button class="bk" type="button" onclick="skip()">Войти как организатор (видеть всех)</button>
+  <button class="bk" type="button" onclick="skip()">Войти как организатор (по паролю)</button>
 </div>
 <div id="app" class="card" style="display:none">
   <div class="top"><div id="bdg" class="bdg">Подключение...</div><button id="uTag" class="utag" type="button" onclick="logout()">Вы: Гость ✎</button></div>
@@ -42,7 +53,7 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
   <div id="res"></div><div id="inf">Доступно вам: 0</div>
 </div>
 <script>
-var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,uid=Math.random().toString(36).slice(2,9),room="wheel_live_"+(location.hostname+location.pathname).replace(/[^a-zA-Z0-9]/g,"_"),me="";
+var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,uid=Math.random().toString(36).slice(2,9),room="wheel_live_"+(location.hostname+location.pathname).replace(/[^a-zA-Z0-9]/g,"_"),me="",ORG_PASS="228reg";
 function norm(s){return String(s||"").trim().toLowerCase()}
 function visList(all){if(!me)return all.slice();var m=norm(me),r=[];for(var i=0;i<all.length;i++)if(norm(all[i])!==m)r.push(all[i]);return r}
 function enc(l){try{return btoa(unescape(encodeURIComponent(JSON.stringify(l)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
@@ -56,13 +67,13 @@ function draw(v,d){
   if(!v.length){rt.style.border="3px solid #9ca3af";rt.style.background="#e5e7eb";rt.innerHTML='<div class="ph">'+(st.items.length?'В списке остались только вы':'Добавьте варианты сверху')+'</div>';return}
   rt.style.border="3px solid #fff";rt.style.background="#fff";
   var n=v.length,p=['<svg viewBox="-140 -140 280 280" xmlns="http://w3.org">'];
-  if(n===1){p.push('<circle cx="0" cy="0" r="140" fill="#f87171"/><text x="0" y="-50" text-anchor="middle" fill="#111" font-size="16" font-weight="bold">'+esc(String(v[0]).slice(0,18))+'</text>')}
+  if(n===1){p.push('<circle cx="0" cy="0" r="140" fill="#f87171"/><text x="0" y="-50" text-anchor="middle" fill="#111" font-size="16" font-weight="bold">'+esc(String(v).slice(0,18))+'</text>')}
   else{var sd=360/n;for(var i=0;i<n;i++){var a1=(i*sd-90)*Math.PI/180,a2=((i+1)*sd-90)*Math.PI/180,x1=(140*Math.cos(a1)).toFixed(2),y1=(140*Math.sin(a1)).toFixed(2),x2=(140*Math.cos(a2)).toFixed(2),y2=(140*Math.sin(a2)).toFixed(2),la=sd>180?1:0,md=(i*sd+sd/2-90).toFixed(2),cur=String(v[i]),lb=cur.length>13?cur.slice(0,13)+"…":cur;p.push('<path d="M 0 0 L '+x1+' '+y1+' A 140 140 0 '+la+' 1 '+x2+' '+y2+' Z" fill="'+COLS[i%COLS.length]+'" stroke="#fff" stroke-width="2"/><text transform="rotate('+md+') translate(124,5)" text-anchor="end" fill="#111" font-size="13" font-weight="bold">'+esc(lb)+'</text>')}}
   p.push('<circle cx="0" cy="0" r="18" fill="#fff" stroke="#111" stroke-width="2"/></svg>');rt.innerHTML=p.join("")
 }
 function render(){draw(visList(st.items),st.deg)}
-function login(){var v=document.getElementById("lInp").value.trim();if(!v)return;me=v;try{localStorage.setItem("w_me",me)}catch(e){}openApp()}
-function skip(){me="";try{localStorage.removeItem("w_me")}catch(e){}openApp()}
+function login(){var v=document.getElementById("lInp").value.trim();if(!v)return;me=v;try{localStorage.setItem("w_me",me);localStorage.removeItem("w_org")}catch(e){}openApp()}
+function skip(){var p=prompt("Введите пароль организатора:");if(p===null)return;if(p.trim()!==ORG_PASS){alert("Неверный пароль!");return}me="";try{localStorage.removeItem("w_me");localStorage.setItem("w_org","1")}catch(e){}openApp()}
 function logout(){if(tm)return;document.getElementById("app").style.display="none";document.getElementById("auth").style.display="block";document.getElementById("lInp").value=me}
 function openApp(){document.getElementById("auth").style.display="none";document.getElementById("app").style.display="block";document.getElementById("uTag").textContent=(me?"Вы: "+me:"Организатор")+" ✎";render()}
 function push(pl){pl.uid=uid;pl.ts=Date.now();fetch("https://ntfy.sh"+room,{method:"POST",body:JSON.stringify(pl)}).catch(function(){})}
@@ -79,7 +90,7 @@ function act(c){
   }else if(c==="spin"){
     var vis=visList(st.items);if(!vis.length)return;
     if(vis.length===1){
-      var l=String(vis[0]),ri=st.items.indexOf(l);if(ri!==-1)st.items.splice(ri,1);
+      var l=String(vis),ri=st.items.indexOf(l);if(ri!==-1)st.items.splice(ri,1);
       st.deg=0;st.res="Выпало и удалено: "+l;st.ts=Date.now();document.getElementById("res").textContent=st.res;render();push({t:"sync",st:st});return;
     }
     var wi=Math.floor(Math.random()*vis.length),win=vis[wi],sd=360/vis.length;
@@ -115,6 +126,9 @@ function fallbackCopy(u){
   document.body.removeChild(ta);
 }
 var uIt=dec();if(uIt!==null){st.items=uIt;st.ts=Date.now()}
-try{var sN=localStorage.getItem("w_me");if(sN){me=sN;openApp()}}catch(e){}
+try{
+  var sN=localStorage.getItem("w_me"),sO=localStorage.getItem("w_org");
+  if(sN){me=sN;openApp()}else if(sO==="1"){me="";openApp()}
+}catch(e){}
 listen();if(uIt!==null&&uIt.length)push({t:"sync",st:st});
 </script></body></html>
