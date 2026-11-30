@@ -38,8 +38,8 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
     <p><b>Приветствуем вас в нашей игре «Тайный Санта»!</b></p>
     <p>Пожалуйста, <b>вносите своё имя без ошибок</b> — точно так же, как оно записано в общем списке.</p>
     <p><b>Отдельное правило для Василиев Зоргов:</b><br>
-    • <b>папа Васи</b><br>
-    • <b>Вася</b></p>
+    • <b>Василий Зорг-Вася</b><br>
+    • <b>Василий Зорг-папа Васи</b></p>
   </div>
   <button class="be" type="button" onclick="login()">Войти</button>
   <button class="bk" type="button" onclick="skip()">Войти как организатор (по паролю)</button>
@@ -53,17 +53,23 @@ button{border:none;border-radius:10px;font-weight:bold;cursor:pointer;touch-acti
   <div id="res"></div><div id="inf">Доступно вам: 0</div>
 </div>
 <script>
-var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,uid=Math.random().toString(36).slice(2,9),room="wheel_live_"+(location.hostname+location.pathname).replace(/[^a-zA-Z0-9]/g,"_"),me="",ORG_PASS="228reg";
+var COLS=["#f87171","#fbbf24","#34d399","#60a5fa","#a78bfa","#f472b6","#2dd4bf","#fb923c"],st={items:[],deg:0,res:"",ts:0},tm=null,es=null,pollTm=null,lastId="",uid=Math.random().toString(36).slice(2,9),room="wheel_live_"+((location.hostname||"local")+(location.pathname||"")).replace(/[^a-zA-Z0-9]/g,"_"),me="",ORG_PASS="228reg";
 function norm(s){return String(s||"").trim().toLowerCase()}
 function visList(all){if(!me)return all.slice();var m=norm(me),r=[];for(var i=0;i<all.length;i++)if(norm(all[i])!==m)r.push(all[i]);return r}
 function enc(l){try{return btoa(unescape(encodeURIComponent(JSON.stringify(l)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}catch(e){return""}}
 function dec(){try{var q=location.search,i=q.indexOf("d=");if(i===-1){q=location.hash;i=q.indexOf("d=")}if(i===-1)return null;var s=q.slice(i+2),a=s.indexOf("&"),r=a===-1?s:s.slice(0,a);if(!r)return null;var b=r.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4!==0)b+="=";var ar=JSON.parse(decodeURIComponent(escape(atob(b))));if(Array.isArray(ar))return ar}catch(e){}return null}
-function fullUrl(){var b=location.origin+location.pathname;return st.items.length?b+"?d="+enc(st.items):b}
+function fullUrl(){var b=(location.origin&&location.origin!=="null"?location.origin:"")+location.pathname;return st.items.length?b+"?d="+enc(st.items):b}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function setBdg(txt,ok){
+  var b=document.getElementById("bdg");if(!b)return;
+  b.textContent=txt;
+  b.style.background=ok?"#dcfce7":"#fef3c7";
+  b.style.color=ok?"#166534":"#92400e";
+}
 function draw(v,d){
   var rt=document.getElementById("rt");rt.style.webkitTransform="rotate("+d+"deg)";rt.style.transform="rotate("+d+"deg)";
   var hid=st.items.length-v.length;document.getElementById("inf").textContent="Доступно вам: "+v.length+" из "+st.items.length+(hid>0?" (ваше имя скрыто)":"");
-  try{if(history.replaceState)history.replaceState(null,"",fullUrl())}catch(e){}
+  try{if(history.replaceState&&location.protocol!=="file:")history.replaceState(null,"",fullUrl())}catch(e){}
   if(!v.length){rt.style.border="3px solid #9ca3af";rt.style.background="#e5e7eb";rt.innerHTML='<div class="ph">'+(st.items.length?'В списке остались только вы':'Добавьте варианты сверху')+'</div>';return}
   rt.style.border="3px solid #fff";rt.style.background="#fff";
   var n=v.length,p=['<svg viewBox="-140 -140 280 280" xmlns="http://w3.org">'];
@@ -75,8 +81,30 @@ function render(){draw(visList(st.items),st.deg)}
 function login(){var v=document.getElementById("lInp").value.trim();if(!v)return;me=v;try{localStorage.setItem("w_me",me);localStorage.removeItem("w_org")}catch(e){}openApp()}
 function skip(){var p=prompt("Введите пароль организатора:");if(p===null)return;if(p.trim()!==ORG_PASS){alert("Неверный пароль!");return}me="";try{localStorage.removeItem("w_me");localStorage.setItem("w_org","1")}catch(e){}openApp()}
 function logout(){if(tm)return;document.getElementById("app").style.display="none";document.getElementById("auth").style.display="block";document.getElementById("lInp").value=me}
-function openApp(){document.getElementById("auth").style.display="none";document.getElementById("app").style.display="block";document.getElementById("uTag").textContent=(me?"Вы: "+me:"Организатор")+" ✎";render()}
-function push(pl){pl.uid=uid;pl.ts=Date.now();fetch("https://ntfy.sh"+room,{method:"POST",body:JSON.stringify(pl)}).catch(function(){})}
+function openApp(){
+  document.getElementById("auth").style.display="none";
+  document.getElementById("app").style.display="block";
+  document.getElementById("uTag").textContent=(me?"Вы: "+me:"Организатор")+" ✎";
+  if(es&&es.readyState===1)setBdg("Онлайн • Общее",true);
+  render();
+}
+function handleMsg(raw){
+  try{
+    var o=typeof raw==="string"?JSON.parse(raw):raw;
+    if(!o||!o.message)return;
+    if(o.id)lastId=o.id;
+    var m=JSON.parse(o.message);if(!m||m.uid===uid)return;
+    if(m.t==="ask"&&st.items.length){push({t:"sync",st:st})}
+    else if(m.t==="sync"&&m.st&&(m.st.ts||0)>=st.ts){st=m.st;document.getElementById("res").textContent=st.res||"";if(!tm)render()}
+    else if(m.t==="spin"){st.items=m.items||[];anim(m.vb||[],m.sD||0,m.tD||0,m.win||"",false)}
+  }catch(e){}
+}
+function push(pl){
+  pl.uid=uid;pl.ts=Date.now();
+  fetch("https://ntfy.sh"+room,{method:"POST",body:JSON.stringify(pl)})
+    .then(function(r){if(r.ok)setBdg("Онлайн • Общее",true)})
+    .catch(function(){setBdg("Локально • Без сети",false)});
+}
 function anim(vb,sD,tD,win,isMine){
   if(tm)clearInterval(tm);var rt=document.getElementById("rt"),b=document.getElementById("sBtn");b.disabled=true;document.getElementById("res").textContent="Крутится...";draw(vb,sD);var t0=Date.now();
   tm=setInterval(function(){var t=Math.min((Date.now()-t0)/3000,1),c=sD+(tD-sD)*(1-Math.pow(1-t,3));rt.style.webkitTransform="rotate("+c+"deg)";rt.style.transform="rotate("+c+"deg)";if(t>=1){clearInterval(tm);tm=null;b.disabled=false;st.deg=tD%360;st.res="Выпало и удалено: "+win;st.ts=Date.now();document.getElementById("res").textContent=st.res;if(isMine)push({t:"sync",st:st});setTimeout(function(){if(!tm)render()},1200)}},16)
@@ -101,19 +129,45 @@ function act(c){
     anim(vis,sD,tD,win,true);
   }
 }
+function startPoll(){
+  if(pollTm)return;
+  function step(){
+    var q=lastId?("since="+encodeURIComponent(lastId)):"since=10m";
+    fetch("https://ntfy.sh"+room+"/json?poll=1&"+q)
+      .then(function(r){
+        if(!r.ok)throw new Error("bad");
+        setBdg("Онлайн • Общее",true);
+        return r.text();
+      })
+      .then(function(txt){
+        if(!txt)return;
+        var lines=txt.trim().split("\n");
+        for(var i=0;i<lines.length;i++)handleMsg(lines[i]);
+      })
+      .catch(function(){setBdg("Локально • Без сети",false)});
+  }
+  step();
+  pollTm=setInterval(step,2500);
+}
 function listen(){
-  var es=new EventSource("https://ntfy.sh"+room+"/sse?since=all");
-  es.onopen=function(){document.getElementById("bdg").textContent="Онлайн • Общее"};
-  es.onmessage=function(ev){
+  if(typeof EventSource!=="undefined"){
     try{
-      var o=JSON.parse(ev.data);if(!o.message)return;
-      var m=JSON.parse(o.message);if(!m||m.uid===uid)return;
-      if(m.t==="ask"&&st.items.length){push({t:"sync",st:st})}
-      else if(m.t==="sync"&&m.st&&(m.st.ts||0)>=st.ts){st=m.st;document.getElementById("res").textContent=st.res||"";if(!tm)render()}
-      else if(m.t==="spin"){st.items=m.items||[];anim(m.vb||[],m.sD||0,m.tD||0,m.win||"",false)}
-    }catch(e){}
-  };
-  if(!st.items.length)setTimeout(function(){push({t:"ask"})},500);
+      es=new EventSource("https://ntfy.sh"+room+"/sse?since=10m");
+      es.onopen=function(){setBdg("Онлайн • Общее",true)};
+      es.onerror=function(){
+        if(es){try{es.close()}catch(e){}es=null}
+        startPoll();
+      };
+      es.onmessage=function(ev){
+        setBdg("Онлайн • Общее",true);
+        handleMsg(ev.data);
+      };
+    }catch(e){startPoll()}
+  }else{startPoll()}
+  setTimeout(function(){
+    if(!es||es.readyState!==1)startPoll();
+  },2000);
+  if(!st.items.length)setTimeout(function(){push({t:"ask"})},600);
 }
 function copyLink(){
   var u=fullUrl();
